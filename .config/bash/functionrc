@@ -1,0 +1,64 @@
+#!/bin/bash
+#~ useful bash functions
+
+# Creates an archive (*.tar.gz) from given directory.
+function maketar() { tar cvzf "${1%%/}.tar.gz"  "${1%%/}/"; }
+
+# Create a ZIP archive of a file or folder.
+function makezip() { zip -r "${1%%/}.zip" "$1" ; }
+
+function pwgn { tr -dc '[:alpha:]' < /dev/urandom | fold -w "${1:-32}" | head -n 1 ; }
+
+envup () {
+    if [ -f "${1}" ]; then
+        set -o allexport
+        export $(grep -v '#.*' ${1} | tr -d "\r" | xargs)
+        set +o allexport
+    else echo "Could not find ${1}"
+    fi
+}
+
+upd () {
+
+    sudo apt update && sudo apt -y upgrade
+
+    # go install github.com/Gelio/go-global-update@latest 2>/dev/null
+    go-global-update
+
+    # pipx upgrade-all
+
+    # gem update `gem outdated | cut -d ' ' -f 1`
+
+    # cargo install cargo-update
+    cargo install-update -a
+}
+
+ffn () {
+    if [ -z "${1}" ]; then
+        echo "Please specify filename"
+    else
+        find / -type f -name "${1}" 2>/dev/null
+    fi
+}
+
+di() {
+    docker exec -it "$(docker ps | fzf --tac --height ${FZF_TMUX_HEIGHT:-40%} | awk '{print $1}')" /bin/sh
+}
+
+get_new_ssh_ips () {
+    zgrep sshd /var/log/auth.log* -h |grep -F 'Accepted' | sed -re 's/.*from ([^ ]+).*/\1/' | sort -u
+}
+
+clean_pictures() {
+    which darktable-cli >/dev/null || { echo "please install darktable" && return 1 ; }
+    which exiftool >/dev/null || { echo "please install exiftool" && return 1 ; }
+
+    echo "[+] Cleaning up all .RW2 pictures (and overwritting)"
+
+    for file in *.RW2 ; do
+        darktable-cli "${file}" "${file%.*}.png" && rm "${file}" > /dev/null
+        exiftool -all:all= -r  -overwrite_original "${file%.*}.png"
+    done
+
+    echo "[+] Done."
+}
